@@ -1,12 +1,12 @@
-const CACHE = "secret-shell-v10";
+const CACHE = "secret-shell-v11";
 const DATA_CACHE = "secret-data-v1";
 const DATA = [
-  "https://raw.githubusercontent.com/angt/secret/master/secret.wasm",
   "https://raw.githubusercontent.com/angt/dotfiles/master/.secret",
 ];
 const SHELL = [
   "./index.html",
-  "./app.js?v=10",
+  "./app.js?v=11",
+  "./secret.wasm",
   "./logo.png",
   "./icon-192.png",
   "./icon-512.png",

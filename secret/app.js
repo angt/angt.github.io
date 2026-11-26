@@ -1,11 +1,11 @@
-const WASM_URL = "https://raw.githubusercontent.com/angt/secret/master/secret.wasm";
+const WASM_URL = "secret.wasm";
 const STORE_URL = "https://raw.githubusercontent.com/angt/dotfiles/master/.secret";
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const utf8 = new TextDecoder("utf-8", {fatal: true});
 
-let wasm, store, storeLen, passPtr, outPtr, secretPtr;
+let wasm, store, storeLen, passPtr;
 let entries = [];
 let unlocked = false;
 let modulePromise;
@@ -13,12 +13,18 @@ let keyboardOpen = false;
 let keyboardPage = 1;
 let glitchTimer;
 
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const shuffleWord = new Uint32Array(1);
 
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 const bytes = (ptr, len) => new Uint8Array(wasm.memory.buffer, ptr, len);
 const setEnabled = (disabled, ...ids) => ids.forEach(id => ($(id).disabled = disabled));
+const node = (tag, className, text) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text) element.textContent = text;
+  return element;
+};
 
 /* ---------------------------------------------------------------- logo */
 
@@ -36,31 +42,27 @@ function glitchLogo() {
   const logo = $("welcome-logo");
   if (!glitchable()) return;
 
-  const top = randomBetween(5, 80);
-  const height = randomBetween(3, 13);
-  logo.style.setProperty("--slice-a", `inset(${top}% 0 ${97 - top - height}% 0)`);
-  logo.style.setProperty("--slice-a-x", `${randomBetween(-22, 22).toFixed(1)}px`);
-  for (const [name, position] of [["b", 31], ["c", 45], ["d", 61]]) {
-    const sliceTop = Math.min(88, Math.max(3, position + randomBetween(-16, 16)));
-    const sliceHeight = randomBetween(3, 15);
-    logo.style.setProperty(`--slice-${name}`,
-      `inset(${sliceTop.toFixed(1)}% 0 ${(97 - sliceTop - sliceHeight).toFixed(1)}% 0)`);
-    logo.style.setProperty(`--slice-${name}-x`, `${randomBetween(-22, 22).toFixed(1)}px`);
+  const set = (name, value) => logo.style.setProperty(name, value);
+  for (const [name, base] of [["a", 20], ["b", 38], ["c", 55], ["d", 72]]) {
+    const top = Math.min(88, Math.max(3, base + randomBetween(-16, 16)));
+    const height = randomBetween(3, 15);
+    set(`--slice-${name}`, `inset(${top.toFixed(1)}% 0 ${(97 - top - height).toFixed(1)}% 0)`);
+    set(`--slice-${name}-x`, `${randomBetween(-22, 22).toFixed(1)}px`);
   }
 
   const direction = Math.random() < .5 ? -1 : 1;
   const jolt = randomBetween(4, 10);
   const lift = randomBetween(-4, 4);
-  logo.style.setProperty("--jolt-x", `${direction * jolt}px`);
-  logo.style.setProperty("--jolt-y", `${lift.toFixed(1)}px`);
-  logo.style.setProperty("--jolt-return-x", `${(-direction * jolt * .7).toFixed(1)}px`);
-  logo.style.setProperty("--jolt-return-y", `${(-lift).toFixed(1)}px`);
-  logo.style.setProperty("--jolt-skew", `${(direction * randomBetween(.5, 1.8)).toFixed(2)}deg`);
-  logo.style.setProperty("--echo-cyan", `${(-direction * randomBetween(9, 18)).toFixed(1)}px`);
-  logo.style.setProperty("--echo-red", `${(direction * randomBetween(9, 18)).toFixed(1)}px`);
+  set("--jolt-x", `${(direction * jolt).toFixed(1)}px`);
+  set("--jolt-y", `${lift.toFixed(1)}px`);
+  set("--jolt-return-x", `${(-direction * jolt * .7).toFixed(1)}px`);
+  set("--jolt-return-y", `${(-lift).toFixed(1)}px`);
+  set("--jolt-skew", `${(direction * randomBetween(.5, 1.8)).toFixed(2)}deg`);
+  set("--echo-cyan", `${(-direction * randomBetween(9, 18)).toFixed(1)}px`);
+  set("--echo-red", `${(direction * randomBetween(9, 18)).toFixed(1)}px`);
 
   const duration = Math.round(randomBetween(480, 760));
-  logo.style.setProperty("--glitch-duration", `${duration}ms`);
+  set("--glitch-duration", `${duration}ms`);
   logo.classList.add("glitching");
   glitchTimer = setTimeout(() => {
     logo.classList.remove("glitching");
@@ -96,19 +98,14 @@ function keyboardPress(code) {
   input.setRangeText(code === 127 ? "" : String.fromCharCode(code), from, end, "end");
 }
 
-for (let start = 32; start < 128; start += 32) {
-  const panel = document.createElement("div");
-  panel.className = "keyboard-panel";
-  panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", `Keyboard page ${start / 32}`);
-  panel.innerHTML = Array.from({length: 32}, (_, i) => {
+$("keyboard-pages").innerHTML = [32, 64, 96].map((start, page) =>
+  `<div class="keyboard-panel" role="group" aria-label="Keyboard page ${page + 1}">` +
+  Array.from({length: 32}, (_, i) => {
     const code = start + i;
     const label = code === 127 ? "delete" : code === 32 ? "space" : `&#${code};`;
     const text = code === 127 ? "del" : code === 32 ? "" : `&#${code};`;
     return `<button type="button" class="key" data-code="${code}" aria-label="${label}">${text}</button>`;
-  }).join("");
-  $("keyboard-pages").append(panel);
-}
+  }).join("") + "</div>").join("");
 
 function secureRandomInt(max) {
   const limit = Math.floor(0x100000000 / max) * max;
@@ -174,7 +171,6 @@ function readEntry(off) {
 
   return {
     name: dec.decode(data.subarray(0, nlen)),
-    namePtr: ptr + 2,
     valuePtr: ptr + 2 + nlen + 1,
     len,
   };
@@ -186,17 +182,10 @@ function updateTotp(entry) {
 
   const raw = readEntry(entry.off);
   if (!raw) throw new Error("Cannot decrypt entry");
-  const view = new DataView(wasm.memory.buffer);
-  view.setUint32(secretPtr, raw.namePtr, true);
-  view.setUint32(secretPtr + 4, raw.valuePtr, true);
-  view.setUint32(secretPtr + 8, raw.len, true);
-  bytes(outPtr, 7).fill(0);
+  const code = wasm.secret_otp(raw.valuePtr, raw.len, BigInt(slot), entry.totp32 ? 1 : 0);
+  if (code > 999999) throw new Error("Invalid TOTP secret");
 
-  if (raw.name.includes("totp32")) wasm.secret_totp32(outPtr, secretPtr, BigInt(slot));
-  else wasm.secret_totp(outPtr, secretPtr, BigInt(slot));
-  if (!bytes(outPtr, 1)[0]) throw new Error("Invalid TOTP secret");
-
-  entry.code = dec.decode(bytes(outPtr, 6));
+  entry.code = String(code).padStart(6, "0");
   entry.slot = slot;
 }
 
@@ -243,10 +232,7 @@ function showTotp(entry) {
 
 function reveal(entry) {
   if (!unlocked) return;
-  if (entry.revealed) {
-    hide(entry);
-    return;
-  }
+  if (entry.revealed) return hide(entry);
   for (const other of entries) if (other.revealed) hide(other);
   entry.button.setAttribute("aria-expanded", "true");
   entry.button.setAttribute("aria-label", `${entry.name} revealed; click to hide`);
@@ -369,39 +355,29 @@ function render() {
     entry.slot = -1;
     entry.label = `Copy ${entry.name}; hold to reveal`;
 
-    const button = document.createElement("button");
-    button.className = "name";
-    button.textContent = entry.name;
+    const button = node("button", "name", entry.name);
     button.setAttribute("aria-label", entry.label);
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", `secret-${index}`);
     entry.button = button;
 
-    const value = document.createElement("pre");
-    value.id = `secret-${index}`;
-    value.className = "value";
-    value.hidden = true;
-    entry.value = value;
+    entry.feedback = node("span", "copy-status");
+    entry.feedback.hidden = true;
+    entry.feedback.setAttribute("role", "status");
 
-    const remaining = document.createElement("div");
-    remaining.className = "remaining";
-    remaining.hidden = true;
-    entry.remaining = remaining;
+    const heading = node("div", "entry-heading");
+    heading.append(button, entry.feedback);
 
-    const feedback = document.createElement("span");
-    feedback.className = "copy-status";
-    feedback.hidden = true;
-    feedback.setAttribute("role", "status");
-    entry.feedback = feedback;
+    entry.value = node("pre", "value");
+    entry.value.id = `secret-${index}`;
+    entry.value.hidden = true;
 
-    const heading = document.createElement("div");
-    heading.className = "entry-heading";
-    heading.append(button, feedback);
+    entry.remaining = node("div", "remaining");
+    entry.remaining.hidden = true;
 
     bindPress(entry);
-    const row = document.createElement("div");
-    row.className = "entry";
-    row.append(heading, value, remaining);
+    const row = node("div", "entry");
+    row.append(heading, entry.value, entry.remaining);
     entry.row = row;
     return row;
   }));
@@ -415,10 +391,6 @@ function lock() {
   unlocked = false;
   entries = [];
   wasm?.secret_lock();
-  if (wasm && passPtr) {
-    bytes(passPtr, 128).fill(0);
-    bytes(outPtr, 20).fill(0);
-  }
   window.getSelection()?.removeAllRanges();
   $("list").replaceChildren();
   $("list").hidden = true;
@@ -445,15 +417,22 @@ function unlock(event) {
   }
 
   bytes(passPtr, pass.length).set(pass);
-  const error = wasm.secret_header(store) || wasm.secret_unlock(passPtr, pass.length);
   pass.fill(0);
+  const error = wasm.secret_header(store) || wasm.secret_unlock(passPtr, pass.length);
   bytes(passPtr, 128).fill(0);
-  if (error) return msg("Invalid store", true);
+  if (error) return msg(error === 1
+    ? "Unknown store version"
+    : "Store is below the minimum ops limit", true);
 
   try {
     for (let off = 512; off < storeLen; off += 512) {
       const raw = readEntry(off);
-      if (raw) entries.push({off, name: raw.name, totp: raw.name.includes("totp")});
+      if (raw) entries.push({
+        off,
+        name: raw.name,
+        totp: raw.name.includes("totp"),
+        totp32: raw.name.includes("totp32"),
+      });
     }
     if (!entries.length) {
       wasm.secret_lock();
@@ -500,9 +479,7 @@ async function start() {
     store = wasm.memory.buffer.byteLength;
     storeLen = data.length;
     passPtr = store + storeLen;
-    outPtr = passPtr + 128;
-    secretPtr = outPtr + 8;
-    wasm.memory.grow(Math.ceil((storeLen + 148) / 65536));
+    wasm.memory.grow(Math.ceil((storeLen + 128) / 65536));
     bytes(store, storeLen).set(data);
     data.fill(0);
 
