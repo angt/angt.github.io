@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="color-scheme" content="dark">
+  <title>One seed to rule them all</title>
+  <link rel="canonical" href="https://angt.github.io/articles/one-seed-to-rule-them-all/">
+  <meta name="description" content="How I use one seed and a hostname to give each server its own SSH key.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="One seed to rule them all">
+  <meta property="og:description" content="How I use one seed and a hostname to give each server its own SSH key.">
+  <meta property="og:url" content="https://angt.github.io/articles/one-seed-to-rule-them-all/">
+  <meta property="og:image" content="https://angt.github.io/articles/one-seed-to-rule-them-all/seed-keys.jpg">
+  <meta property="og:image:alt" content="One seed to rule them all. Three brass keys grow from one seed.">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #102125;
+      --ink: #eee7d6;
+      --muted: #b6bbae;
+      --copper: #e4a775;
+      --link: #9dcfcb;
+      --rule: #3a4b4b;
+      --wash: #1b2e31;
+      --serif: "STIX Two Text", "Iowan Old Style", Georgia, serif;
+      --mono: ui-monospace, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); color: var(--ink); }
+    body {
+      margin: 0;
+      padding: clamp(1.25rem, 3vw, 2.5rem) 1.25rem 4rem;
+      font: 1.15rem/1.65 var(--serif);
+    }
+    article { max-width: 39rem; margin-inline: auto; }
+    a { color: var(--link); text-underline-offset: .15em; }
+    a:hover { color: var(--copper); }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .byline {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: .8rem;
+      padding-top: .55rem;
+      border-top: 2px solid var(--ink);
+    }
+    .byline a {
+      color: inherit;
+      font-size: 1.15rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .byline a:hover { text-decoration: underline; }
+    time { color: var(--muted); font: .78rem/1.5 var(--mono); }
+    h1 { margin: 0; line-height: 1; }
+    h1 img { display: block; width: 100%; height: auto; }
+    .prose { margin-top: clamp(1.75rem, 5vw, 3.25rem); }
+    p { margin: 1.1em 0; }
+    .prose > p:first-child {
+      margin-top: 0;
+      font-size: clamp(1.25rem, 2.25vw, 1.48rem);
+      line-height: 1.5;
+    }
+    h2 {
+      margin: 2.6rem 0 1.1rem;
+      font-size: clamp(1.8rem, 4vw, 2.3rem);
+      letter-spacing: -.025em;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+    h2::before {
+      content: "";
+      display: block;
+      width: 2.5rem;
+      border-top: 2px solid var(--copper);
+      margin-bottom: .85rem;
+    }
+    code { font: .86em var(--mono); overflow-wrap: anywhere; }
+    :not(pre) > code {
+      background: var(--wash);
+      padding: .07em .2em;
+      border-radius: .16em;
+    }
+    pre {
+      margin: 1.1rem 0;
+      padding: .85rem 1rem;
+      border-inline-start: 3px solid var(--copper);
+      background: var(--wash);
+      font: .8125rem/1.6 var(--mono);
+      white-space: pre-wrap;
+    }
+    pre code { font: inherit; }
+    pre .ex, pre .fu { color: var(--link); }
+    pre .kw { color: var(--copper); }
+    table {
+      width: 100%;
+      margin: 1.35rem 0 1.7rem;
+      border-collapse: collapse;
+      font: .96rem/1.5 system-ui, sans-serif;
+    }
+    th, td {
+      padding: .75rem .65rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: start;
+      vertical-align: top;
+    }
+    th { border-block: 1px solid var(--ink); }
+    th:first-child, td:first-child { width: 39%; padding-inline-start: 0; }
+    th:last-child, td:last-child { padding-inline-end: 0; }
+    .prose > p:last-child {
+      margin-top: 2rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--rule);
+      font-style: italic;
+    }
+    @media (max-width: 35rem) {
+      body { font-size: 1.08rem; }
+      table { font-size: .9rem; }
+      pre { font-size: .75rem; }
+    }
+    @media print {
+      :root {
+        color-scheme: light;
+        --paper: white;
+        --ink: #203334;
+        --muted: #565e58;
+        --copper: #94502d;
+        --link: #175961;
+        --rule: #cec8b6;
+        --wash: #eeeadd;
+      }
+      body { padding: 0; font-size: 11pt; }
+      article { max-width: none; }
+      .prose { margin-top: 1.25rem; }
+      h2 { break-after: avoid; }
+      tr, pre { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+<header>
+  <div class="byline">
+    <a href="../../">angt</a>
+    <time datetime="2026-12-03">3 December 2026</time>
+  </div>
+  <h1 id="one-seed-to-rule-them-all"><img src="seed-keys.jpg" width="1672" height="941" alt="One seed to rule them all"></h1>
+</header>
+<div class="prose">
+<p>Yesterday the <a
+href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation">NSA</a>
+asked the people who run US national security systems to move faster on
+post-quantum cryptography. I can update my laptop this afternoon. For my
+old server, I have to wait for the vendor. Until then, I still need to
+log in to it.</p>
+<p><a href="https://words.filippo.io/nsa-advisory">Filippo Valsorda</a>
+thinks we should move away from 256-bit elliptic curves sooner than we
+planned. That includes the curve my <code>~/.ssh/id_ed25519</code> key
+uses. If I put that public key on ten servers and someone finds a way to
+forge a signature for it, they can log in as me on all ten. I'd rather
+give each server its own key. If the algorithm itself turns out to be
+weak, I'll still need to move those servers to a stronger one.</p>
+<p>I used to get by with one type of SSH key. Now the key I need depends
+on the server. I built <a
+href="https://github.com/angt/ssh-seed"><code>ssh-seed</code></a> so I
+can keep one seed and give each server its own key by using its
+hostname. The seed is the person. The keys are the cosmetics.</p>
+<h2 id="the-cosmetics">The cosmetics</h2>
+<table>
+<thead>
+<tr>
+<th>What the server accepts</th>
+<th>What I ask <code>ssh-seed</code> for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The ML-DSA-44 and Ed25519 hybrid</td>
+<td><code>mldsa44-ed25519</code> (the default). The server checks both
+signatures.</td>
+</tr>
+<tr>
+<td>A P-384 ECDSA key</td>
+<td><code>p384</code>. I use this on older servers that support
+P-384.</td>
+</tr>
+<tr>
+<td>A 4096-bit RSA key</td>
+<td><code>rsa4096</code>. I can use RSA while I wait for an older server
+to support post-quantum signatures.</td>
+</tr>
+<tr>
+<td>The ML-DSA-87 and P-384 hybrid</td>
+<td><code>mldsa87-p384</code>. Both the client and the server need to
+support this hybrid.</td>
+</tr>
+</tbody>
+</table>
+<p>I make one 32-byte seed. I've already set up my <a
+href="https://github.com/angt/secret"><code>secret</code></a>, so I run
+this command once. I back up the encrypted store and keep the passphrase
+I need to open it.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span> <span class="at">-c</span> 32 /dev/urandom <span class="kw">|</span> <span class="ex">secret</span> set seed</span></code></pre></div>
+<p>I use a hybrid key on my updated server. If I add another server that
+supports hybrid keys, I pass its hostname to <code>ssh-seed</code>. My
+old server can still use P-384.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">secret</span> show seed <span class="kw">|</span> <span class="ex">ssh-seed</span> updated-server</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">secret</span> show seed <span class="kw">|</span> <span class="ex">ssh-seed</span> another-server</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">secret</span> show seed <span class="kw">|</span> <span class="ex">ssh-seed</span> p384 my-old-server</span></code></pre></div>
+<p>I add each public key to <code>~/.ssh/authorized_keys</code> only on
+the server it's for. I can print it when I need it, so I don't keep a
+<code>.pub</code> file on my laptop.</p>
+<p>This way I can start using hybrid keys today while I wait for my old
+server's update. If someone gets the private key for
+<code>another-server</code>, I only need to remove the matching public
+key from one server.</p>
+<p>To log in to my old server, I use <code>-s</code> to send the private
+key to my SSH agent. The agent keeps it for ten minutes, so I can log in
+without saving the private key to a file.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">secret</span> show seed <span class="kw">|</span> <span class="ex">ssh-seed</span> p384 <span class="at">-s</span> my-old-server <span class="kw">|</span> <span class="fu">ssh-add</span> <span class="at">-t</span> 600 <span class="at">-</span></span></code></pre></div>
+<p>If my old server needs RSA, I use <code>rsa4096</code> in place of
+<code>p384</code> both when I print the public key and when I load the
+private key.</p>
+<h2 id="where-the-keys-come-from">Where the keys come from</h2>
+<p>The only name I pass to <code>ssh-seed</code> is the hostname I use
+to log in. It hashes that name, combines the hash with my seed using
+HKDF-SHA-256, and makes a key for the algorithm I chose. Anyone who gets
+my seed can make the keys for any hostname.</p>
+<p>When my old server gets its update, I can keep the name
+<code>my-old-server</code> and drop <code>p384</code> from the command.
+I'll add the hybrid public key to <code>authorized_keys</code> and test
+a login with it before I remove the old key.</p>
+<p>I don't know how much time we have to replace our old keys. After
+yesterday's warning, I expect the advice to change quickly as we learn
+more. My servers will still get their updates on different days. I can
+start with the ones I can update this afternoon.</p>
+<p>Thanks for reading, and good luck to all of us in this new
+post-quantum world :)</p>
+</div>
+</article>
+</main>
+</body>
+</html>

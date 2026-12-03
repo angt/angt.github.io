@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="color-scheme" content="dark">
+  <title>$pagetitle$</title>
+  <link rel="canonical" href="https://angt.github.io/articles/one-seed-to-rule-them-all/">
+  <meta name="description" content="$description-meta$">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="$pagetitle$">
+  <meta property="og:description" content="$description-meta$">
+  <meta property="og:url" content="https://angt.github.io/articles/one-seed-to-rule-them-all/">
+  <meta property="og:image" content="https://angt.github.io/articles/one-seed-to-rule-them-all/seed-keys.jpg">
+  <meta property="og:image:alt" content="$pagetitle$. Three brass keys grow from one seed.">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #102125;
+      --ink: #eee7d6;
+      --muted: #b6bbae;
+      --copper: #e4a775;
+      --link: #9dcfcb;
+      --rule: #3a4b4b;
+      --wash: #1b2e31;
+      --serif: "STIX Two Text", "Iowan Old Style", Georgia, serif;
+      --mono: ui-monospace, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); color: var(--ink); }
+    body {
+      margin: 0;
+      padding: clamp(1.25rem, 3vw, 2.5rem) 1.25rem 4rem;
+      font: 1.15rem/1.65 var(--serif);
+    }
+    article { max-width: 39rem; margin-inline: auto; }
+    a { color: var(--link); text-underline-offset: .15em; }
+    a:hover { color: var(--copper); }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .byline {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: .8rem;
+      padding-top: .55rem;
+      border-top: 2px solid var(--ink);
+    }
+    .byline a {
+      color: inherit;
+      font-size: 1.15rem;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .byline a:hover { text-decoration: underline; }
+    time { color: var(--muted); font: .78rem/1.5 var(--mono); }
+    h1 { margin: 0; line-height: 1; }
+    h1 img { display: block; width: 100%; height: auto; }
+    .prose { margin-top: clamp(1.75rem, 5vw, 3.25rem); }
+    p { margin: 1.1em 0; }
+    .prose > p:first-child {
+      margin-top: 0;
+      font-size: clamp(1.25rem, 2.25vw, 1.48rem);
+      line-height: 1.5;
+    }
+    h2 {
+      margin: 2.6rem 0 1.1rem;
+      font-size: clamp(1.8rem, 4vw, 2.3rem);
+      letter-spacing: -.025em;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+    h2::before {
+      content: "";
+      display: block;
+      width: 2.5rem;
+      border-top: 2px solid var(--copper);
+      margin-bottom: .85rem;
+    }
+    code { font: .86em var(--mono); overflow-wrap: anywhere; }
+    :not(pre) > code {
+      background: var(--wash);
+      padding: .07em .2em;
+      border-radius: .16em;
+    }
+    pre {
+      margin: 1.1rem 0;
+      padding: .85rem 1rem;
+      border-inline-start: 3px solid var(--copper);
+      background: var(--wash);
+      font: .8125rem/1.6 var(--mono);
+      white-space: pre-wrap;
+    }
+    pre code { font: inherit; }
+    pre .ex, pre .fu { color: var(--link); }
+    pre .kw { color: var(--copper); }
+    table {
+      width: 100%;
+      margin: 1.35rem 0 1.7rem;
+      border-collapse: collapse;
+      font: .96rem/1.5 system-ui, sans-serif;
+    }
+    th, td {
+      padding: .75rem .65rem;
+      border-bottom: 1px solid var(--rule);
+      text-align: start;
+      vertical-align: top;
+    }
+    th { border-block: 1px solid var(--ink); }
+    th:first-child, td:first-child { width: 39%; padding-inline-start: 0; }
+    th:last-child, td:last-child { padding-inline-end: 0; }
+    .prose > p:last-child {
+      margin-top: 2rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--rule);
+      font-style: italic;
+    }
+    @media (max-width: 35rem) {
+      body { font-size: 1.08rem; }
+      table { font-size: .9rem; }
+      pre { font-size: .75rem; }
+    }
+    @media print {
+      :root {
+        color-scheme: light;
+        --paper: white;
+        --ink: #203334;
+        --muted: #565e58;
+        --copper: #94502d;
+        --link: #175961;
+        --rule: #cec8b6;
+        --wash: #eeeadd;
+      }
+      body { padding: 0; font-size: 11pt; }
+      article { max-width: none; }
+      .prose { margin-top: 1.25rem; }
+      h2 { break-after: avoid; }
+      tr, pre { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<article>
+<header>
+  <div class="byline">
+    <a href="../../">angt</a>
+    <time datetime="2026-12-03">3 December 2026</time>
+  </div>
+  <h1 id="one-seed-to-rule-them-all"><img src="seed-keys.jpg" width="1672" height="941" alt="$pagetitle$"></h1>
+</header>
+<div class="prose">
+$body$
+</div>
+</article>
+</main>
+</body>
+</html>
